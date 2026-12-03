@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Penugasan G37 – Plot SPBU</title>
+<title>Penugasan G37 – Jadwal SPBU</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
---bg:#f6f5f1;--card:#fff;--tx:#1d1d1b;--mut:#6b6a65;--bd:#e2e0d9;--pend:#d97706;--done:#16a34a;--me:#2563eb;--acc:#1d4ed8;--hl:#fef3c7}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#151514;--card:#201f1d;--tx:#efeeea;--mut:#a09f98;--bd:#34332f;--pend:#fbbf24;--done:#4ade80;--me:#60a5fa;--acc:#93c5fd;--hl:#3b3213}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#151514;--card:#201f1d;--tx:#efeeea;--mut:#a09f98;--bd:#34332f;--pend:#fbbf24;--done:#4ade80;--me:#60a5fa;--acc:#93c5fd;--hl:#3b3213}
+--bg:#f6f5f1;--card:#fff;--tx:#1d1d1b;--mut:#6b6a65;--bd:#e2e0d9;--done:#16a34a;--acc:#1d4ed8;--hl:#fef3c7}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#151514;--card:#201f1d;--tx:#efeeea;--mut:#a09f98;--bd:#34332f;--done:#4ade80;--acc:#93c5fd;--hl:#3b3213}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#151514;--card:#201f1d;--tx:#efeeea;--mut:#a09f98;--bd:#34332f;--done:#4ade80;--acc:#93c5fd;--hl:#3b3213}
 *,*::before,*::after{box-sizing:inherit}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -22,63 +23,60 @@ button.p{background:var(--acc);color:var(--bg);border-color:var(--acc);font-weig
 textarea,input[type=text],input[type=date]{width:100%;background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:7px 8px}
 textarea{min-height:90px;font:12.5px/1.4 ui-monospace,Menlo,Consolas,monospace}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.bar{height:10px;background:var(--bd);border-radius:6px;overflow:hidden;margin:6px 0 2px}
+.bar{height:10px;background:var(--bd);border-radius:6px;overflow:hidden;margin:6px 0 8px}
 .bar i{display:block;height:100%;background:var(--done);width:0;transition:width .3s}
+.chips{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:12.5px;color:var(--mut)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
 summary{cursor:pointer}
 .msg{font-size:13px;color:var(--mut);margin:6px 0 0}
-.plot{width:100%;height:auto;display:block;background:var(--bg);border-radius:8px}
-.leg{display:flex;gap:14px;font-size:12px;color:var(--mut);margin-top:6px;flex-wrap:wrap}
-.leg b{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+#map{height:380px;border-radius:8px;isolation:isolate;display:none}
+.mkw{background:none;border:0}
+.mk{width:26px;height:26px;border-radius:50%;border:2px solid #fff;color:#fff;font:700 12px/22px system-ui,sans-serif;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.45)}
+.leg{display:flex;gap:6px 14px;font-size:12px;color:var(--mut);margin:8px 0 6px;flex-wrap:wrap}
+.wh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:700;padding:6px 8px;margin-top:12px;border-left:5px solid var(--bd);background:var(--bg);border-radius:4px}
+.wh:first-child{margin-top:0}
+.dh{font-size:12.5px;color:var(--mut);font-weight:600;padding:10px 6px 2px}
 .it{display:flex;gap:10px;align-items:flex-start;padding:10px 6px;border-bottom:1px solid var(--bd);border-radius:8px}
-.it:last-child{border-bottom:0}
 .it.hl{background:var(--hl)}
 .it>input{width:22px;height:22px;margin-top:2px;flex:none;accent-color:var(--done)}
 .it>div{min-width:0;flex:1}
 .it.dn .nm{text-decoration:line-through;color:var(--mut)}
 .nm{font-weight:600;overflow-wrap:anywhere}
 .meta{font-size:12.5px;color:var(--mut)}
-.no{display:inline-block;min-width:22px;text-align:center;font-size:12px;font-weight:700;background:var(--pend);color:#fff;border-radius:11px;padding:0 6px;margin-right:6px}
-.it.dn .no{background:var(--done)}
+.no{display:inline-block;min-width:22px;text-align:center;font-size:12px;font-weight:700;color:#fff;border-radius:11px;padding:0 6px;margin-right:6px}
 a{color:var(--acc);text-decoration:none;font-size:13px;margin-right:12px;display:inline-block;padding:3px 0}
 .cor{margin-top:4px;font-size:13px}
 .cor label{display:block;margin:6px 0 2px;color:var(--mut);font-size:12px}
-.tag{font-size:11px;background:var(--hl);color:var(--tx);border-radius:4px;padding:1px 5px;margin-left:4px}
+.tag{font-size:11px;background:var(--hl);color:var(--tx);border-radius:4px;padding:1px 5px;margin-left:4px;font-weight:600;text-decoration:none;display:inline-block}
 .empty{text-align:center;color:var(--mut);padding:18px 6px}
 </style>
 </head>
 <body>
 <main>
-<h1>📍 Penugasan G37 – Plot SPBU</h1>
-<p class="sub">36 SPBU · Kota Makassar, Kab. Gowa, Kab. Maros. Data diambil langsung dari file Penugasan_G37.xlsx.</p>
+<h1>📍 Penugasan G37 – Jadwal SPBU</h1>
+<p class="sub">36 SPBU · Kota Makassar, Kab. Gowa, Kab. Maros. Koordinat dari Penugasan_G37.xlsx, tanggal dari peta jadwal (My Maps).</p>
 
 <div class="card">
   <div class="row" style="justify-content:space-between"><b id="pt"></b><span id="pp" class="meta"></span></div>
   <div class="bar"><i id="pb"></i></div>
-</div>
-
-<div class="card">
-  <b>Titik awal</b>
-  <p class="msg" style="margin-top:2px">Jarak dihitung garis lurus dari titik ini. Jarak jalan biasanya lebih jauh.</p>
-  <div class="row">
-    <button id="bGps">Pakai lokasi saya</button>
-    <input type="text" id="man" placeholder="atau ketik: -5.14, 119.43" style="flex:1;min-width:160px">
-    <button id="bMan">Set</button>
-  </div>
-  <p class="msg" id="sm"></p>
+  <div class="chips" id="pw"></div>
 </div>
 
 <div class="card">
   <div class="row" style="margin-bottom:8px">
+    <select id="wk"></select>
+    <select id="reg"><option value="">Semua wilayah</option></select>
     <select id="sort">
-      <option value="route">Urutan rute (terdekat berantai)</option>
-      <option value="dist">Terdekat dari titik awal</option>
+      <option value="jadwal">Urut jadwal (per minggu)</option>
+      <option value="wilayah">Makassar → Gowa → Maros, rating tertinggi</option>
       <option value="no">Urutan No di sheet</option>
     </select>
-    <select id="reg"><option value="">Semua wilayah</option></select>
     <label class="meta"><input type="checkbox" id="hd"> sembunyikan selesai</label>
   </div>
-  <svg id="plot" class="plot" viewBox="0 0 700 420" role="img" aria-label="Sebaran titik SPBU"></svg>
-  <div class="leg"><span><b style="background:var(--me)"></b>Titik awal</span><span><b style="background:var(--pend)"></b>Belum</span><span><b style="background:var(--done)"></b>Sudah</span><span>Angka = urutan kunjungan</span></div>
+  <div id="map"></div>
+  <p class="msg" id="mm" style="display:none">Peta tidak bisa dimuat (butuh internet). Daftar di bawah tetap bisa dipakai.</p>
+  <div class="leg" id="lg"></div>
+  <p class="msg">Angka di pin dan di daftar = hari kunjungan ke berapa dalam minggu itu (hari pertama = 1, hari kedua = 2, dan seterusnya). Rating diambil dari Google Maps pada 2 Des 2026 dan dicocokkan dengan koordinat sheet. Cek ulang di lapangan. Tanda ⚠ berarti kecocokan kurang yakin. Rating dan tanggal bisa diubah di “Rencana &amp; koreksi”.</p>
 </div>
 
 <div class="card" id="list"></div>
@@ -99,154 +97,166 @@ a{color:var(--acc);text-decoration:none;font-size:13px;margin-right:12px;display
 </div>
 </main>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 (function(){
-var DATA=[{"n":1,"k":"7492110","r":"Kabupaten Gowa","a":"TUN ABDUL RAZAK NO. RT.003 RW.006 K","la":-5.18349251776234,"lo":119.468449201348,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207492110%20TUN%20ABDUL%20RAZAK%20NO.%20RT.003%20RW.006%20K%20Kabupaten%20Gowa%20Sulawesi%20Selatan"},{"n":2,"k":"7490250","r":"Kota Makassar","a":"JL. HERTASNING BARU","la":-5.176175314,"lo":119.4578496,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490250%20JL.%20HERTASNING%20BARU%20Kota%20Makassar%20Sulawesi%20Selatan"},{"n":3,"k":"7490225","r":"Kota Makassar","a":"JL. PENGAYOMAN 10","la":-5.158331,"lo":119.44032,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490225%20JL.%20PENGAYOMAN%2010%20Kota%20Makassar%20Sulawesi%20Selatan"},{"n":4,"k":"7490278","r":"Kota Makassar","a":"JL. ANDI PANGERANG PETTARANI","la":-5.159827685,"lo":119.4360336,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490278%20JL.%20ANDI%20PANGERANG%20PETTARANI%20Kota%20Makassar%20Sulawesi%20Selatan"},{"n":5,"k":"7490231","r":"Kota Makassar","a":"JL. A.P. PETTARANI NO.7, KEL.BUAKAN","la":-5.156500847,"lo":119.4362102,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490231%20JL.%20A.P.%20PETTARANI%20NO.7%2C%20KEL.BUAKAN%20Kota%20Makassar%20Sulawesi%20Selatan"},{"n":6,"k":"7490122","r":"Kota Makassar","a":"JL. SUNGAI SADDANG BARU","la":-5.148282166,"lo":119.4298234,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490122%20JL.%20SUNGAI%20SADDANG%20BARU%20Kota%20Makassar%20Sulawesi%20Selatan"},{"n":7,"k":"7390202","r":"Kota Makassar","a":"JL. A. P. PETTARANI KODYA MAKASSAR","la":-5.141629659,"lo":119.4393268,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207390202%20JL.%20A.%20P.%20PETTARANI%20KODYA%20MAKASSAR%20Kota%20Makassar%20Sulawesi%20Selatan"},{"n":8,"k":"7490209","r":"Kota Makassar","a":"JL. SULTAN ALAUDDIN MAKASSAR","la":-5.173968338,"lo":119.4301646,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490209%20JL.%20SULTAN%20ALAUDDIN%20MAKASSAR%20Kota%20Makassar%20Sulawesi%20Selatan"},{"n":9,"k":"7490115","r":"Kota Makassar","a":"JL. RATULANGI KEL. MARISO","la":-5.159956966,"lo":119.4163903,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490115%20JL.%20RATULANGI%20KEL.%20MARISO%20Kota%20Makassar%20Sulawesi%20Selatan"},{"n":10,"k":"7490103","r":"Kota Makassar","a":"JL.CENDRAWASIH NO.38","la":-5.162749256,"lo":119.4127097,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490103%20JL.CENDRAWASIH%20NO.38%20Kota%20Makassar%20Sulawesi%20Selatan"},{"n":11,"k":"7490112","r":"Kota Makassar","a":"JL. K. S. TUBUN","la":-5.161281,"lo":119.411156,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490112%20JL.%20K.%20S.%20TUBUN%20Kota%20Makassar%20Sulawesi%20Selatan"},{"n":12,"k":"7490213","r":"Kota Makassar","a":"LOKASI TANJUNG BUNGA","la":-5.159927947,"lo":119.3954208,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490213%20LOKASI%20TANJUNG%20BUNGA%20Kota%20Makassar%20Sulawesi%20Selatan"},{"n":13,"k":"7490104","r":"Kota Makassar","a":"JL. T. PELAJAR","la":-5.121880962,"lo":119.4130194,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490104%20JL.%20T.%20PELAJAR%20Kota%20Makassar%20Sulawesi%20Selatan"},{"n":14,"k":"7490102","r":"Kota Makassar","a":"JL. UJUNG TINUMBU","la":-5.121981519,"lo":119.419898,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490102%20JL.%20UJUNG%20TINUMBU%20Kota%20Makassar%20Sulawesi%20Selatan"},{"n":15,"k":"7490109","r":"Kota Makassar","a":"JL. ANDALAS NO. 147A MAKASSAR","la":-5.124700017,"lo":119.4180692,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490109%20JL.%20ANDALAS%20NO.%20147A%20MAKASSAR%20Kota%20Makassar%20Sulawesi%20Selatan"},{"n":16,"k":"7490113","r":"Kota Makassar","a":"JL. MESJID RAYA","la":-5.134444365,"lo":119.4274001,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490113%20JL.%20MESJID%20RAYA%20Kota%20Makassar%20Sulawesi%20Selatan"},{"n":17,"k":"7490236","r":"Kota Makassar","a":"JL. G BAWAKARENG","la":-5.135282822,"lo":119.4257494,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490236%20JL.%20G%20BAWAKARENG%20Kota%20Makassar%20Sulawesi%20Selatan"},{"n":18,"k":"7190202","r":"Kota Makassar","a":"JL. GATOT SUBROTO","la":-5.11848967100955,"lo":119.434866263761,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207190202%20JL.%20GATOT%20SUBROTO%20Kota%20Makassar%20Sulawesi%20Selatan"},{"n":19,"k":"7490210","r":"Kota Makassar","a":"JL. GALANGAN KAPAL KALUKKUBODOA","la":-5.109472044,"lo":119.4318581,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490210%20JL.%20GALANGAN%20KAPAL%20KALUKKUBODOA%20Kota%20Makassar%20Sulawesi%20Selatan"},{"n":20,"k":"7490217","r":"Kota Makassar","a":"JL. IR. SUTAMI (TOL)","la":-5.090532528,"lo":119.470826,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490217%20JL.%20IR.%20SUTAMI%20%28TOL%29%20Kota%20Makassar%20Sulawesi%20Selatan"},{"n":21,"k":"7490230","r":"Kota Makassar","a":"JL. TOLL (IR. SUTAMI)","la":-5.106375657,"lo":119.4545892,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490230%20JL.%20TOLL%20%28IR.%20SUTAMI%29%20Kota%20Makassar%20Sulawesi%20Selatan"},{"n":22,"k":"7490232","r":"Kota Makassar","a":"JL. URIP SUMOHARJO KM.6","la":-5.141648431,"lo":119.4532725,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490232%20JL.%20URIP%20SUMOHARJO%20KM.6%20Kota%20Makassar%20Sulawesi%20Selatan"},{"n":23,"k":"7490214","r":"Kota Makassar","a":"JL. URIP SUMOHARJO","la":-5.143819571,"lo":119.4621422,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490214%20JL.%20URIP%20SUMOHARJO%20Kota%20Makassar%20Sulawesi%20Selatan"},{"n":24,"k":"7490239","r":"Kota Makassar","a":"JL. ABDULLAH DG. SIRUA","la":-5.150089343,"lo":119.4645734,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490239%20JL.%20ABDULLAH%20DG.%20SIRUA%20Kota%20Makassar%20Sulawesi%20Selatan"},{"n":25,"k":"7490238","r":"Kota Makassar","a":"JL. PERINTIS KEMERDEKAAN KM.9","la":-5.141041265,"lo":119.4793763,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490238%20JL.%20PERINTIS%20KEMERDEKAAN%20KM.9%20Kota%20Makassar%20Sulawesi%20Selatan"},{"n":26,"k":"7490222","r":"Kota Makassar","a":"JL. P. KEMERDEKAAN KM.10 DEPAN KAMP","la":-5.141455639,"lo":119.4890053,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490222%20JL.%20P.%20KEMERDEKAAN%20KM.10%20DEPAN%20KAMP%20Kota%20Makassar%20Sulawesi%20Selatan"},{"n":27,"k":"7490288","r":"Kota Makassar","a":"JL. PERINTIS KEMERDEKAAN KM.11","la":-5.1343054,"lo":119.4979003,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490288%20JL.%20PERINTIS%20KEMERDEKAAN%20KM.11%20Kota%20Makassar%20Sulawesi%20Selatan"},{"n":28,"k":"7390244","r":"Kota Makassar","a":"JL. TINUMBU NO. 237 RT. 1","la":-5.11668734176875,"lo":119.512080325312,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207390244%20JL.%20TINUMBU%20NO.%20237%20RT.%201%20Kota%20Makassar%20Sulawesi%20Selatan"},{"n":29,"k":"7490246","r":"Kota Makassar","a":"Jl. Tinumbu","la":-5.103457236359594,"lo":119.52716526847178,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490246%20Jl.%20Tinumbu%20Kota%20Makassar%20Sulawesi%20Selatan"},{"n":30,"k":"7190277","r":"Kota Makassar","a":"JL. PERINTIS KEMERDEKAAN KM.14","la":-5.095507233,"lo":119.5118664,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207190277%20JL.%20PERINTIS%20KEMERDEKAAN%20KM.14%20Kota%20Makassar%20Sulawesi%20Selatan"},{"n":31,"k":"7390201","r":"Kota Makassar","a":"JL. PERINTIS KEMERDEKAAN KM. 17","la":-5.08771820231928,"lo":119.519084967267,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207390201%20JL.%20PERINTIS%20KEMERDEKAAN%20KM.%2017%20Kota%20Makassar%20Sulawesi%20Selatan"},{"n":32,"k":"7490208","r":"Kota Makassar","a":"JL. PERINTIS KEMERDEKAAN KM.19","la":-5.0760553,"lo":119.5222762,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490208%20JL.%20PERINTIS%20KEMERDEKAAN%20KM.19%20Kota%20Makassar%20Sulawesi%20Selatan"},{"n":33,"k":"7490207","r":"Kota Makassar","a":"JURUSAN MANDAI","la":-5.065193748424403,"lo":119.52605749437548,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490207%20JURUSAN%20MANDAI%20Kota%20Makassar%20Sulawesi%20Selatan"},{"n":34,"k":"7490504","r":"Kabupaten Maros","a":"JL. POROS MAKASSAR MAROS,DS.MARUMPA","la":-5.05722716416277,"lo":119.531827269325,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490504%20JL.%20POROS%20MAKASSAR%20MAROS%2CDS.MARUMPA%20Kabupaten%20Maros%20Sulawesi%20Selatan"},{"n":35,"k":"7390513","r":"Kabupaten Maros","a":"DUSUN ONGKOE KEC. MARUSU","la":-5.05510228503622,"lo":119.540932738011,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207390513%20DUSUN%20ONGKOE%20KEC.%20MARUSU%20Kabupaten%20Maros%20Sulawesi%20Selatan"},{"n":36,"k":"7490531","r":"Kabupaten Maros","a":"BATANGASE MANDAI","la":-5.04798083019635,"lo":119.55778857067,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490531%20BATANGASE%20MANDAI%20Kabupaten%20Maros%20Sulawesi%20Selatan"}];
+var DATA=[{"n":1,"k":"7492110","r":"Kabupaten Gowa","a":"TUN ABDUL RAZAK NO. RT.003 RW.006 K","la":-5.18349251776234,"lo":119.468449201348,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207492110%20TUN%20ABDUL%20RAZAK%20NO.%20RT.003%20RW.006%20K%20Kabupaten%20Gowa%20Sulawesi%20Selatan","rt":3.8,"rc":257,"t":"2026-12-11"},{"n":2,"k":"7490250","r":"Kota Makassar","a":"JL. HERTASNING BARU","la":-5.176175314,"lo":119.4578496,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490250%20JL.%20HERTASNING%20BARU%20Kota%20Makassar%20Sulawesi%20Selatan","rt":4.4,"rc":956,"t":"2026-12-11"},{"n":3,"k":"7490225","r":"Kota Makassar","a":"JL. PENGAYOMAN 10","la":-5.158331,"lo":119.44032,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490225%20JL.%20PENGAYOMAN%2010%20Kota%20Makassar%20Sulawesi%20Selatan","rt":4.3,"rc":1115,"t":"2026-12-09"},{"n":4,"k":"7490278","r":"Kota Makassar","a":"JL. ANDI PANGERANG PETTARANI","la":-5.159827685,"lo":119.4360336,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490278%20JL.%20ANDI%20PANGERANG%20PETTARANI%20Kota%20Makassar%20Sulawesi%20Selatan","rt":4.2,"rc":978,"t":"2026-12-10"},{"n":5,"k":"7490231","r":"Kota Makassar","a":"JL. A.P. PETTARANI NO.7, KEL.BUAKAN","la":-5.156500847,"lo":119.4362102,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490231%20JL.%20A.P.%20PETTARANI%20NO.7%2C%20KEL.BUAKAN%20Kota%20Makassar%20Sulawesi%20Selatan","rt":4.3,"rc":674,"t":"2026-12-09"},{"n":6,"k":"7490122","r":"Kota Makassar","a":"JL. SUNGAI SADDANG BARU","la":-5.148282166,"lo":119.4298234,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490122%20JL.%20SUNGAI%20SADDANG%20BARU%20Kota%20Makassar%20Sulawesi%20Selatan","rt":4.0,"rc":336,"t":"2026-12-08"},{"n":7,"k":"7390202","r":"Kota Makassar","a":"JL. A. P. PETTARANI KODYA MAKASSAR","la":-5.141629659,"lo":119.4393268,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207390202%20JL.%20A.%20P.%20PETTARANI%20KODYA%20MAKASSAR%20Kota%20Makassar%20Sulawesi%20Selatan","rt":4.3,"rc":547,"t":"2026-12-08"},{"n":8,"k":"7490209","r":"Kota Makassar","a":"JL. SULTAN ALAUDDIN MAKASSAR","la":-5.173968338,"lo":119.4301646,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490209%20JL.%20SULTAN%20ALAUDDIN%20MAKASSAR%20Kota%20Makassar%20Sulawesi%20Selatan","rt":3.9,"rc":196,"t":"2026-12-10"},{"n":9,"k":"7490115","r":"Kota Makassar","a":"JL. RATULANGI KEL. MARISO","la":-5.159956966,"lo":119.4163903,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490115%20JL.%20RATULANGI%20KEL.%20MARISO%20Kota%20Makassar%20Sulawesi%20Selatan","rt":4.4,"rc":862,"t":"2026-12-14"},{"n":10,"k":"7490103","r":"Kota Makassar","a":"JL.CENDRAWASIH NO.38","la":-5.162749256,"lo":119.4127097,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490103%20JL.CENDRAWASIH%20NO.38%20Kota%20Makassar%20Sulawesi%20Selatan","rt":4.2,"rc":384,"t":"2026-12-14"},{"n":11,"k":"7490112","r":"Kota Makassar","a":"JL. K. S. TUBUN","la":-5.161281,"lo":119.411156,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490112%20JL.%20K.%20S.%20TUBUN%20Kota%20Makassar%20Sulawesi%20Selatan","rt":4.3,"rc":279,"t":"2026-12-14"},{"n":12,"k":"7490213","r":"Kota Makassar","a":"LOKASI TANJUNG BUNGA","la":-5.159927947,"lo":119.3954208,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490213%20LOKASI%20TANJUNG%20BUNGA%20Kota%20Makassar%20Sulawesi%20Selatan","rt":3.9,"rc":253,"t":"2026-12-04"},{"n":13,"k":"7490104","r":"Kota Makassar","a":"JL. T. PELAJAR","la":-5.121880962,"lo":119.4130194,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490104%20JL.%20T.%20PELAJAR%20Kota%20Makassar%20Sulawesi%20Selatan","rt":4.2,"rc":360,"t":"2026-12-15"},{"n":14,"k":"7490102","r":"Kota Makassar","a":"JL. UJUNG TINUMBU","la":-5.121981519,"lo":119.419898,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490102%20JL.%20UJUNG%20TINUMBU%20Kota%20Makassar%20Sulawesi%20Selatan","rt":4.0,"rc":173,"rf":"Ada dua listing berdekatan di Google Maps. Rating ini dari “Spbu Tinumbu, pasar Cidu”.","t":"2026-12-15"},{"n":15,"k":"7490109","r":"Kota Makassar","a":"JL. ANDALAS NO. 147A MAKASSAR","la":-5.124700017,"lo":119.4180692,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490109%20JL.%20ANDALAS%20NO.%20147A%20MAKASSAR%20Kota%20Makassar%20Sulawesi%20Selatan","rt":4.2,"rc":517,"t":"2026-12-15"},{"n":16,"k":"7490113","r":"Kota Makassar","a":"JL. MESJID RAYA","la":-5.134444365,"lo":119.4274001,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490113%20JL.%20MESJID%20RAYA%20Kota%20Makassar%20Sulawesi%20Selatan","rt":4.1,"rc":357,"t":"2026-12-07"},{"n":17,"k":"7490236","r":"Kota Makassar","a":"JL. G BAWAKARENG","la":-5.135282822,"lo":119.4257494,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490236%20JL.%20G%20BAWAKARENG%20Kota%20Makassar%20Sulawesi%20Selatan","rt":4.4,"rc":1690,"t":"2026-12-07"},{"n":18,"k":"7190202","r":"Kota Makassar","a":"JL. GATOT SUBROTO","la":-5.11848967100955,"lo":119.434866263761,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207190202%20JL.%20GATOT%20SUBROTO%20Kota%20Makassar%20Sulawesi%20Selatan","rt":4.3,"rc":637,"t":"2026-12-16"},{"n":19,"k":"7490210","r":"Kota Makassar","a":"JL. GALANGAN KAPAL KALUKKUBODOA","la":-5.109472044,"lo":119.4318581,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490210%20JL.%20GALANGAN%20KAPAL%20KALUKKUBODOA%20Kota%20Makassar%20Sulawesi%20Selatan","rt":4.0,"rc":303,"t":"2026-12-16"},{"n":20,"k":"7490217","r":"Kota Makassar","a":"JL. IR. SUTAMI (TOL)","la":-5.090532528,"lo":119.470826,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490217%20JL.%20IR.%20SUTAMI%20%28TOL%29%20Kota%20Makassar%20Sulawesi%20Selatan","rt":4.3,"rc":313,"t":"2026-12-23"},{"n":21,"k":"7490230","r":"Kota Makassar","a":"JL. TOLL (IR. SUTAMI)","la":-5.106375657,"lo":119.4545892,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490230%20JL.%20TOLL%20%28IR.%20SUTAMI%29%20Kota%20Makassar%20Sulawesi%20Selatan","rt":4.1,"rc":275,"t":"2026-12-23"},{"n":22,"k":"7490232","r":"Kota Makassar","a":"JL. URIP SUMOHARJO KM.6","la":-5.141648431,"lo":119.4532725,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490232%20JL.%20URIP%20SUMOHARJO%20KM.6%20Kota%20Makassar%20Sulawesi%20Selatan","rt":4.3,"rc":1773,"t":"2026-12-17"},{"n":23,"k":"7490214","r":"Kota Makassar","a":"JL. URIP SUMOHARJO","la":-5.143819571,"lo":119.4621422,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490214%20JL.%20URIP%20SUMOHARJO%20Kota%20Makassar%20Sulawesi%20Selatan","rt":4.1,"rc":335,"t":"2026-12-17"},{"n":24,"k":"7490239","r":"Kota Makassar","a":"JL. ABDULLAH DG. SIRUA","la":-5.150089343,"lo":119.4645734,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490239%20JL.%20ABDULLAH%20DG.%20SIRUA%20Kota%20Makassar%20Sulawesi%20Selatan","rt":4.1,"rc":761,"t":"2026-12-17"},{"n":25,"k":"7490238","r":"Kota Makassar","a":"JL. PERINTIS KEMERDEKAAN KM.9","la":-5.141041265,"lo":119.4793763,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490238%20JL.%20PERINTIS%20KEMERDEKAAN%20KM.9%20Kota%20Makassar%20Sulawesi%20Selatan","rt":4.3,"rc":1186,"t":"2026-12-18"},{"n":26,"k":"7490222","r":"Kota Makassar","a":"JL. P. KEMERDEKAAN KM.10 DEPAN KAMP","la":-5.141455639,"lo":119.4890053,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490222%20JL.%20P.%20KEMERDEKAAN%20KM.10%20DEPAN%20KAMP%20Kota%20Makassar%20Sulawesi%20Selatan","rt":4.2,"rc":2274,"t":"2026-12-18"},{"n":27,"k":"7490288","r":"Kota Makassar","a":"JL. PERINTIS KEMERDEKAAN KM.11","la":-5.1343054,"lo":119.4979003,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490288%20JL.%20PERINTIS%20KEMERDEKAAN%20KM.11%20Kota%20Makassar%20Sulawesi%20Selatan","rt":4.3,"rc":1635,"t":"2026-12-18"},{"n":28,"k":"7390244","r":"Kota Makassar","a":"JL. TINUMBU NO. 237 RT. 1","la":-5.11668734176875,"lo":119.512080325312,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207390244%20JL.%20TINUMBU%20NO.%20237%20RT.%201%20Kota%20Makassar%20Sulawesi%20Selatan","rt":4.0,"rc":366,"t":"2026-12-21"},{"n":29,"k":"7490246","r":"Kota Makassar","a":"Jl. Tinumbu","la":-5.103457236359594,"lo":119.52716526847178,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490246%20Jl.%20Tinumbu%20Kota%20Makassar%20Sulawesi%20Selatan","t":"2026-12-21"},{"n":30,"k":"7190277","r":"Kota Makassar","a":"JL. PERINTIS KEMERDEKAAN KM.14","la":-5.095507233,"lo":119.5118664,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207190277%20JL.%20PERINTIS%20KEMERDEKAAN%20KM.14%20Kota%20Makassar%20Sulawesi%20Selatan","rt":3.9,"rc":93,"t":"2026-12-22"},{"n":31,"k":"7390201","r":"Kota Makassar","a":"JL. PERINTIS KEMERDEKAAN KM. 17","la":-5.08771820231928,"lo":119.519084967267,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207390201%20JL.%20PERINTIS%20KEMERDEKAAN%20KM.%2017%20Kota%20Makassar%20Sulawesi%20Selatan","rt":1.3,"rc":26,"rf":"Listing di Google hanya bernama “PERTAMINA” (±19 m dari koordinat) dengan ulasan sedikit.","t":"2026-12-22"},{"n":32,"k":"7490208","r":"Kota Makassar","a":"JL. PERINTIS KEMERDEKAAN KM.19","la":-5.0760553,"lo":119.5222762,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490208%20JL.%20PERINTIS%20KEMERDEKAAN%20KM.19%20Kota%20Makassar%20Sulawesi%20Selatan","rt":4.3,"rc":1293,"t":"2026-12-22"},{"n":33,"k":"7490207","r":"Kota Makassar","a":"JURUSAN MANDAI","la":-5.065193748424403,"lo":119.52605749437548,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490207%20JURUSAN%20MANDAI%20Kota%20Makassar%20Sulawesi%20Selatan","rt":4.4,"rc":60,"t":"2026-12-23"},{"n":34,"k":"7490504","r":"Kabupaten Maros","a":"JL. POROS MAKASSAR MAROS,DS.MARUMPA","la":-5.05722716416277,"lo":119.531827269325,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490504%20JL.%20POROS%20MAKASSAR%20MAROS%2CDS.MARUMPA%20Kabupaten%20Maros%20Sulawesi%20Selatan","rt":4.3,"rc":167,"rf":"Listing terdekat (“SPBU Ma’rumpa”) berjarak ±240 m dari koordinat sheet. Koordinat mungkin perlu dikoreksi.","t":"2026-12-24"},{"n":35,"k":"7390513","r":"Kabupaten Maros","a":"DUSUN ONGKOE KEC. MARUSU","la":-5.05510228503622,"lo":119.540932738011,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207390513%20DUSUN%20ONGKOE%20KEC.%20MARUSU%20Kabupaten%20Maros%20Sulawesi%20Selatan","rt":3.7,"rc":52,"t":"2026-12-24"},{"n":36,"k":"7490531","r":"Kabupaten Maros","a":"BATANGASE MANDAI","la":-5.04798083019635,"lo":119.55778857067,"q":"https://www.google.com/maps/search/?api=1&query=SPBU%207490531%20BATANGASE%20MANDAI%20Kabupaten%20Maros%20Sulawesi%20Selatan","rt":4.2,"rc":905,"t":"2026-12-24"}];
 var KEY='g37-plot-v1';
-var S={done:{},cor:{},op:{},start:null,sort:'route',reg:'',hide:false};
+var S={done:{},cor:{},op:{},sort:'jadwal',reg:'',wk:'',hide:false};
 var $=function(i){return document.getElementById(i)};
 try{var r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+if(S.v!==3){S.sort='jadwal';S.v=3}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-function km(x){return x.toFixed(1).replace('.',',')+' km'}
 function num(x){return /^-?\d+([.,]\d+)?$/.test(x)?parseFloat(x.replace(',','.')):NaN}
-function hv(a,b){var R=6371,t=Math.PI/180,dl=(b.la-a.la)*t,dn=(b.lo-a.lo)*t;
- var h=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a.la*t)*Math.cos(b.la*t)*Math.sin(dn/2)*Math.sin(dn/2);
- return 2*R*Math.asin(Math.sqrt(h))}
 function pc(t){var m=String(t||'').split(/[,;\s]+/).filter(Boolean).map(num);
  if(m.length<2||isNaN(m[0])||isNaN(m[1])||Math.abs(m[0])>90||Math.abs(m[1])>180)return null;return{la:m[0],lo:m[1]}}
-function cent(){var a=0,b=0;DATA.forEach(function(p){a+=p.la;b+=p.lo});return{la:a/DATA.length,lo:b/DATA.length}}
 
+var WL={1:'Minggu 1 · Jumat, 4 Des',2:'Minggu 2 · 7–11 Des',3:'Minggu 3 · 14–18 Des',4:'Minggu 4 · 21–24 Des',0:'Belum dijadwalkan'};
+var WC={0:'#6b6a65',1:'#7c3aed',2:'#0891b2',3:'#d97706',4:'#db2777'};
+var DN=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'],MN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+function wkOf(t){if(!t)return 0;if(t<='2026-12-06')return 1;if(t<='2026-12-13')return 2;if(t<='2026-12-20')return 3;return 4}
+function fmt(t){var d=new Date(t+'T00:00:00');return DN[d.getDay()]+', '+d.getDate()+' '+MN[d.getMonth()]}
+function pad(n){return(n<10?'0':'')+n}
+function todayIso(){var d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+var DI={};
+function lab(p){return p.dn?'✓':(p.t&&DI[p.t]?String(DI[p.t]):'–')}
+
+function eff(p){
+ var c=S.cor[p.k]||{},cc=pc(c.c),q=Object.assign({},p);
+ q.fix=!!cc;if(cc){q.la=cc.la;q.lo=cc.lo}
+ var ov=parseFloat(String(c.r||'').replace(',','.'));
+ if(!isNaN(ov)){q.rt=ov;q.rc=null;q.rf='';q.man=true}
+ q.t=c.t||p.t||'';q.w=wkOf(q.t);q.dn=!!S.done[p.k];return q;
+}
+var RO={'Kota Makassar':0,'Kabupaten Gowa':1,'Kabupaten Maros':2};
+function rk(a,b){var xa=a.rt==null?-1:a.rt,xb=b.rt==null?-1:b.rt;if(xa!==xb)return xb-xa;
+ var ca=a.rc||0,cb=b.rc||0;if(ca!==cb)return cb-ca;return a.n-b.n}
+function cmpW(a,b){var ra=RO[a.r]===undefined?9:RO[a.r],rb=RO[b.r]===undefined?9:RO[b.r];return ra!==rb?ra-rb:rk(a,b)}
+function cmpJ(a,b){var ta=a.t||'9999',tb=b.t||'9999';return ta<tb?-1:ta>tb?1:rk(a,b)}
 function build(){
- var st=S.start||cent();
- var L=DATA.map(function(p){
-  var c=S.cor[p.k]||{},cc=pc(c.c),q=Object.assign({},p);
-  q.fix=!!cc;if(cc){q.la=cc.la;q.lo=cc.lo}
-  q.dn=!!S.done[p.k];q.d=hv(st,q);return q});
+ var L=DATA.map(eff);
  if(S.reg)L=L.filter(function(p){return p.r===S.reg});
- var order=[];
- if(S.sort==='route'){
-  var rem=L.filter(function(p){return!p.dn}),cur=st;
-  while(rem.length){
-   var bi=0,bd=1e9;
-   rem.forEach(function(p,j){var d=hv(cur,p);if(d<bd){bd=d;bi=j}});
-   var p=rem.splice(bi,1)[0];p.leg=bd;order.push(p);cur=p;
-  }
- }else{
-  order=L.filter(function(p){return!p.dn});
-  order.sort(S.sort==='no'?function(a,b){return a.n-b.n}:function(a,b){return a.d-b.d});
- }
- order.forEach(function(p,j){p.o=j+1});
- return{st:st,all:L,order:order,done:L.filter(function(p){return p.dn})};
+ if(S.wk!=='')L=L.filter(function(p){return p.w===+S.wk});
+ L.sort(S.sort==='no'?function(a,b){return a.n-b.n}:S.sort==='wilayah'?cmpW:cmpJ);
+ return L;
 }
 
-function drawPlot(v){
- var pts=v.all,el=$('plot');
- if(!pts.length){el.innerHTML='';return}
- var all=pts.concat([v.st]);
- var la=all.map(function(p){return p.la}),lo=all.map(function(p){return p.lo});
- var minLa=Math.min.apply(0,la),maxLa=Math.max.apply(0,la),minLo=Math.min.apply(0,lo),maxLo=Math.max.apply(0,lo);
- var k=Math.cos((minLa+maxLa)/2*Math.PI/180);
- var w=Math.max((maxLo-minLo)*k,1e-5),h=Math.max(maxLa-minLa,1e-5);
- var W=700,H=420,pad=30,s=Math.min((W-2*pad)/w,(H-2*pad)/h);
- var ox=(W-w*s)/2,oy=(H-h*s)/2;
- function X(p){return ox+(p.lo-minLo)*k*s}
- function Y(p){return oy+(maxLa-p.la)*s}
- var g='';
- if(S.sort==='route'&&v.order.length){
-  var d='M'+X(v.st).toFixed(1)+' '+Y(v.st).toFixed(1);
-  v.order.forEach(function(p){d+=' L'+X(p).toFixed(1)+' '+Y(p).toFixed(1)});
-  g+='<path d="'+d+'" fill="none" stroke="var(--mut)" stroke-width="1.2" stroke-dasharray="4 4" opacity=".7"/>';
+var M=null,LG=null,fit=false;
+function focusRow(k){
+ var row=$('r'+k);if(!row)return;
+ row.scrollIntoView({behavior:'smooth',block:'center'});
+ row.classList.add('hl');setTimeout(function(){row.classList.remove('hl')},1800);
+}
+function drawMap(L){
+ var ok=typeof window.L!=='undefined';
+ $('map').style.display=ok?'block':'none';$('mm').style.display=ok?'none':'block';
+ if(!ok)return;
+ var LL=window.L;
+ if(!M){
+  M=LL.map('map');
+  LL.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(M);
+  LG=LL.layerGroup().addTo(M);
  }
- pts.forEach(function(p){
-  g+='<g data-k="'+p.k+'" style="cursor:pointer"><circle cx="'+X(p).toFixed(1)+'" cy="'+Y(p).toFixed(1)+'" r="11" fill="'+(p.dn?'var(--done)':'var(--pend)')+'" stroke="var(--card)" stroke-width="2"/>'
-   +'<text x="'+X(p).toFixed(1)+'" y="'+(Y(p)+4).toFixed(1)+'" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">'+(p.dn?'✓':p.o)+'</text></g>';
+ LG.clearLayers();
+ var ll=[];
+ L.forEach(function(p){
+  var ic=LL.divIcon({className:'mkw',html:'<div class="mk" style="background:'+(p.dn?'#16a34a':WC[p.w])+'">'+lab(p)+'</div>',iconSize:[26,26],iconAnchor:[13,13]});
+  LL.marker([p.la,p.lo],{icon:ic,title:'SPBU '+p.k}).on('click',function(){focusRow(p.k)}).addTo(LG);
+  ll.push([p.la,p.lo]);
  });
- g+='<circle cx="'+X(v.st).toFixed(1)+'" cy="'+Y(v.st).toFixed(1)+'" r="9" fill="var(--me)" stroke="var(--card)" stroke-width="3"/>';
- el.innerHTML=g;
+ if(!fit&&ll.length){M.fitBounds(LL.latLngBounds(ll).pad(0.1),{maxZoom:16});fit=true}
 }
 
-function drawList(v){
- var rows=v.order.concat(S.hide?[]:v.done),el=$('list');
- if(!rows.length){el.innerHTML='<div class="empty">Semua SPBU di filter ini sudah selesai 🎉</div>';return}
- el.innerHTML=rows.map(function(p){
-  var info=(S.sort==='route'&&!p.dn&&p.leg!==undefined)?('+'+km(p.leg)+' dari titik sebelumnya'):(km(p.d)+' dari titik awal');
-  var c=S.cor[p.k]||{},q=p.la+','+p.lo;
-  var open=S.op[p.k]||c.a||c.c||c.t;
-  return '<div class="it'+(p.dn?' dn':'')+'" id="r'+p.k+'"><input type="checkbox" data-k="'+p.k+'"'+(p.dn?' checked':'')+' aria-label="Sudah dikunjungi">'
-   +'<div><div class="nm">'+(p.dn?'':'<span class="no">'+p.o+'</span>')+'SPBU '+p.k+(p.fix?'<span class="tag">koordinat dikoreksi</span>':'')+'</div>'
+function drawList(L,today){
+ var rows=S.hide?L.filter(function(p){return!p.dn}):L,el=$('list');
+ if(!rows.length){el.innerHTML='<div class="empty">Tidak ada SPBU di filter ini.</div>';return}
+ var wt={},wd={},dt={};
+ L.forEach(function(p){wt[p.w]=(wt[p.w]||0)+1;if(p.dn)wd[p.w]=(wd[p.w]||0)+1;dt[p.t]=(dt[p.t]||0)+1});
+ var h='',lw=-1,ld=null;
+ rows.forEach(function(p){
+  if(S.sort==='jadwal'){
+   if(p.w!==lw){h+='<div class="wh" style="border-left-color:'+WC[p.w]+'"><span>'+WL[p.w]+'</span><span class="meta">'+(wd[p.w]||0)+'/'+wt[p.w]+' selesai</span></div>';lw=p.w;ld=null}
+   if(p.t!==ld){h+='<div class="dh">'+(p.t?'Hari ke-'+DI[p.t]+' · '+fmt(p.t):'Tanpa tanggal')+' · '+dt[p.t]+' SPBU'+(p.t&&p.t===today?' <span class="tag">Hari ini</span>':'')+'</div>';ld=p.t}
+  }
+  var c=S.cor[p.k]||{},q=p.la+','+p.lo,open=S.op[p.k]||c.a||c.c||c.t||c.r;
+  var rtx=p.rt!=null?(' · ★ '+p.rt.toFixed(1).replace('.',',')+(p.rc?' ('+p.rc+')':'')+(p.man?' (manual)':'')+(p.rf?' ⚠':'')):' · rating belum ada';
+  h+='<div class="it'+(p.dn?' dn':'')+'" id="r'+p.k+'"><input type="checkbox" data-k="'+p.k+'"'+(p.dn?' checked':'')+' aria-label="Sudah dikunjungi">'
+   +'<div><div class="nm"><span class="no" style="background:'+(p.dn?'var(--done)':WC[p.w])+'">'+lab(p)+'</span>SPBU '+p.k
+   +(p.fix?'<span class="tag">koordinat dikoreksi</span>':'')+(p.t&&p.t===today&&!p.dn?'<span class="tag">Hari ini</span>':'')+'</div>'
    +'<div>'+esc(p.a)+'</div>'
-   +'<div class="meta">No '+p.n+' · '+esc(p.r)+' · '+info+'</div>'
+   +'<div class="meta">No '+p.n+' · '+(p.t?fmt(p.t):'Tanpa tanggal')+' · '+esc(p.r)+rtx+'</div>'
+   +(p.rf?'<div class="meta">⚠ '+esc(p.rf)+'</div>':'')
    +'<div><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+q+'">Buka titik koordinat</a>'
    +'<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+q+'">Rute ke sini</a>'
    +'<a target="_blank" rel="noopener" href="'+esc(p.q)+'">Link dari sheet</a></div>'
    +'<details class="cor" data-k="'+p.k+'"'+(open?' open':'')+'><summary class="meta">Rencana &amp; koreksi</summary>'
-   +'<label>Rencana kunjungan</label><input type="date" data-f="t" data-k="'+p.k+'" value="'+esc(c.t||'')+'">'
+   +'<label>Rencana kunjungan</label><input type="date" data-f="t" data-k="'+p.k+'" value="'+esc(p.t||'')+'">'
    +'<label>Koreksi alamat</label><input type="text" data-f="a" data-k="'+p.k+'" value="'+esc(c.a||'')+'">'
-   +'<label>Koreksi koordinat (lat, lng)</label><input type="text" data-f="c" data-k="'+p.k+'" value="'+esc(c.c||'')+'" placeholder="-5.14, 119.43"></details>'
+   +'<label>Koreksi koordinat (lat, lng)</label><input type="text" data-f="c" data-k="'+p.k+'" value="'+esc(c.c||'')+'" placeholder="-5.14, 119.43">'
+   +'<label>Rating Google hasil cek manual (mis. 4,3)</label><input type="text" inputmode="decimal" data-f="r" data-k="'+p.k+'" value="'+esc(c.r||'')+'"></details>'
    +'</div></div>';
- }).join('');
+ });
+ el.innerHTML=h;
 }
 
 function render(){
- var v=build(),tot=DATA.length,dn=DATA.filter(function(p){return S.done[p.k]}).length;
+ var all=DATA.map(eff),tot=all.length,dn=all.filter(function(p){return p.dn}).length;
+ DI={};var ws={};all.forEach(function(p){if(p.t){(ws[p.w]=ws[p.w]||{})[p.t]=1}});
+ Object.keys(ws).forEach(function(w){Object.keys(ws[w]).sort().forEach(function(d,i){DI[d]=i+1})});
  $('pt').textContent=dn+' dari '+tot+' SPBU selesai';
  $('pp').textContent=Math.round(dn/tot*100)+'%';
  $('pb').style.width=(dn/tot*100)+'%';
+ var ch='';
+ [1,2,3,4,0].forEach(function(w){
+  var a=all.filter(function(p){return p.w===w});if(!a.length)return;
+  ch+='<span><i class="dot" style="background:'+WC[w]+'"></i>'+(w?'Minggu '+w:'Belum dijadwalkan')+': '+a.filter(function(p){return p.dn}).length+'/'+a.length+'</span>';
+ });
+ $('pw').innerHTML=ch;
+ var wo='<option value="">Semua minggu</option>';
+ [1,2,3,4,0].forEach(function(w){wo+='<option value="'+w+'"'+(S.wk!==''&&+S.wk===w?' selected':'')+'>'+WL[w]+'</option>'});
+ $('wk').innerHTML=wo;
  var regs=[];DATA.forEach(function(p){if(regs.indexOf(p.r)<0)regs.push(p.r)});
  $('reg').innerHTML='<option value="">Semua wilayah</option>'+regs.map(function(x){return'<option'+(x===S.reg?' selected':'')+'>'+esc(x)+'</option>'}).join('');
  $('sort').value=S.sort;$('hd').checked=S.hide;
- $('sm').textContent=S.start?('Titik awal: '+S.start.la.toFixed(5)+', '+S.start.lo.toFixed(5)):'Belum diatur — sementara memakai titik tengah semua SPBU.';
- drawPlot(v);drawList(v);
+ $('lg').innerHTML=[1,2,3,4].map(function(w){return'<span><i class="dot" style="background:'+WC[w]+'"></i>Minggu '+w+'</span>'}).join('')+'<span><i class="dot" style="background:#16a34a"></i>Sudah ✓</span>';
+ var L=build();
+ drawMap(L);drawList(L,todayIso());
 }
 function out(t,m){$('ta').value=t;$('im').textContent=m;try{navigator.clipboard.writeText(t).then(function(){$('im').textContent=m+' (sudah disalin)'},function(){})}catch(e){}}
 
-$('bGps').onclick=function(){
- $('sm').textContent='Mencari lokasi…';
- if(!navigator.geolocation){$('sm').textContent='Perangkat tidak mendukung lokasi. Ketik koordinat manual.';return}
- navigator.geolocation.getCurrentPosition(function(p){S.start={la:p.coords.latitude,lo:p.coords.longitude};save();render()},
-  function(){$('sm').textContent='Lokasi tidak bisa diakses (izin ditolak atau dibatasi). Ketik koordinat manual saja.'},{enableHighAccuracy:true,timeout:15000});
-};
-$('bMan').onclick=function(){
- var c=pc($('man').value);
- if(!c){$('sm').textContent='Format salah. Contoh: -5.14, 119.43';return}
- S.start=c;save();render();
-};
 $('sort').onchange=function(){S.sort=this.value;save();render()};
-$('reg').onchange=function(){S.reg=this.value;save();render()};
+$('reg').onchange=function(){S.reg=this.value;fit=false;save();render()};
+$('wk').onchange=function(){S.wk=this.value;fit=false;save();render()};
 $('hd').onchange=function(){S.hide=this.checked;save();render()};
 $('list').onchange=function(e){
  var k=e.target.getAttribute('data-k'),f=e.target.getAttribute('data-f');
  if(!k)return;
  if(f){
   var c=S.cor[k]=S.cor[k]||{};c[f]=e.target.value.trim();
-  if(f==='c'&&c.c&&!pc(c.c)){alert('Format koordinat salah. Contoh: -5.14, 119.43');c.c='';}
-  if(!c.a&&!c.c&&!c.t)delete S.cor[k];
-  save();if(f==='c')render();return;
+  if(f==='t'){var dp=DATA.filter(function(x){return x.k===k})[0];if(c.t===dp.t)c.t=''}
+  if(f==='c'&&c.c&&!pc(c.c)){alert('Format koordinat salah. Contoh: -5.14, 119.43');c.c=''}
+  if(f==='r'&&c.r){var rv=parseFloat(c.r.replace(',','.'));if(isNaN(rv)||rv<0||rv>5){alert('Rating harus angka 0–5.');c.r=''}}
+  if(!c.a&&!c.c&&!c.t&&!c.r)delete S.cor[k];
+  save();if(f==='c'||f==='r'||f==='t')render();return;
  }
  if(e.target.checked)S.done[k]=1;else delete S.done[k];
  save();render();
 };
 $('list').addEventListener('toggle',function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-k');if(k){S.op[k]=e.target.open?1:0;save()}},true);
-$('plot').onclick=function(e){
- var g=e.target.closest('g[data-k]');if(!g)return;
- var row=$('r'+g.getAttribute('data-k'));if(!row)return;
- row.scrollIntoView({behavior:'smooth',block:'center'});
- row.classList.add('hl');setTimeout(function(){row.classList.remove('hl')},1800);
-};
 $('bH').onclick=function(){
- var t=DATA.map(function(p){var c=S.cor[p.k]||{},d='';
-  if(c.t){var m=c.t.split('-');d=m[2]+'/'+m[1]+'/'+m[0]}
+ var t=DATA.map(function(p){var c=S.cor[p.k]||{},d=c.t||p.t||'';
+  if(d){var m=d.split('-');d=m[2]+'/'+m[1]+'/'+m[0]}
   return[d,c.a||'',c.c||''].join('\t')}).join('\n');
  out(t,'36 baris, urut sesuai No di sheet. Tempel di sel H2.');
 };
-$('bBak').onclick=function(){out(JSON.stringify({done:S.done,cor:S.cor,start:S.start}),'Backup progres. Simpan teks ini.')};
+$('bBak').onclick=function(){out(JSON.stringify({done:S.done,cor:S.cor}),'Backup progres. Simpan teks ini.')};
 $('bRes').onclick=function(){
- try{var o=JSON.parse($('ta').value);S.done=o.done||{};S.cor=o.cor||{};S.start=o.start||null;save();render();$('im').textContent='Progres dipulihkan.'}
+ try{var o=JSON.parse($('ta').value);S.done=o.done||{};S.cor=o.cor||{};save();render();$('im').textContent='Progres dipulihkan.'}
  catch(e){$('im').textContent='Teks backup tidak valid.'}
 };
 $('bReset').onclick=function(){
- if(!confirm('Hapus semua centang, koreksi, dan rencana kunjungan?'))return;
+ if(!confirm('Hapus semua centang dan koreksi?'))return;
  S.done={};S.cor={};S.op={};save();render();
 };
 render();
